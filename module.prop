@@ -1,6 +1,6 @@
 id=stealth_adblock_ksu
 name=Stealth AdBlock (Anti-Detect)
-version=v2026.12.01-9ff3146
+version=v2026.12.01-1fd87dc
 versionCode=20261201
 author=0556sagar
 description=Systemless hosts adblocker with anti-adblock detection bypass, blank sinkhole response & automated daily blocklist updates for KernelSU Next & Magisk.
