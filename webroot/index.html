@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stealth AdBlock WebUI</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🛡️ Stealth AdBlock</h1>
+      <p class="subtitle">Anti-Detect Hosts Manager • Anti-Bootloop Safe</p>
+      <div id="statusBadge" class="badge">Checking status...</div>
+    </header>
+
+    <section class="stats-grid">
+      <div class="stat-card">
+        <span class="stat-value" id="blockedCount">-</span>
+        <span class="stat-label">Blocked Domains</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="whitelistCount">-</span>
+        <span class="stat-label">Whitelisted</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-value" id="customBlockCount">-</span>
+        <span class="stat-label">Custom Blocked</span>
+      </div>
+    </section>
+
+    <section class="tabs">
+      <button class="tab-btn active" onclick="switchTab('whitelist')">Whitelist (Anti-Detect)</button>
+      <button class="tab-btn" onclick="switchTab('blacklist')">Custom Blocklist</button>
+    </section>
+
+    <section id="whitelistPanel" class="panel active">
+      <div class="input-group">
+        <input type="text" id="whitelistInput" placeholder="e.g. ads.domain.com" />
+        <button onclick="addDomain('whitelist')">Add</button>
+      </div>
+      <p class="hint">Domains here will never be blocked (useful if an app detects adblock).</p>
+      <ul id="whitelistList" class="domain-list"></ul>
+    </section>
+
+    <section id="blacklistPanel" class="panel">
+      <div class="input-group">
+        <input type="text" id="blacklistInput" placeholder="e.g. analytics.domain.com" />
+        <button onclick="addDomain('blacklist')">Block</button>
+      </div>
+      <p class="hint">Extra domains to block immediately across all apps & browsers.</p>
+      <ul id="blacklistList" class="domain-list"></ul>
+    </section>
+
+    <footer class="actions">
+      <button class="primary-btn" onclick="applyChanges()">Apply & Flush DNS</button>
+      <button class="secondary-btn" onclick="resetBootGuard()">Reset Boot Guard</button>
+    </footer>
+    <div id="toast" class="toast"></div>
+  </div>
+  <script src="app.js"></script>
+</body>
+</html>
