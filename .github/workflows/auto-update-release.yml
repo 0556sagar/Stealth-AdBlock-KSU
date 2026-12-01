@@ -9,10 +9,15 @@ on:
       - main
     paths:
       - 'scripts/**'
+      - 'webroot/**'
+      - 'META-INF/**'
       - 'module.prop'
       - 'customize.sh'
       - 'service.sh'
       - 'post-fs-data.sh'
+      - 'uninstall.sh'
+      - 'apply.sh'
+      - 'stealthctl.sh'
 
 permissions:
   contents: write
@@ -39,7 +44,7 @@ jobs:
           sed -i "s/^version=.*/version=v${DATE_TAG}-${SHORT_SHA}/" module.prop
           sed -i "s/^versionCode=.*/versionCode=$(date +'%Y%m%d')/" module.prop
           mkdir -p dist
-          zip -r9 "dist/Stealth-AdBlock-KSU-${DATE_TAG}.zip" module.prop customize.sh post-fs-data.sh service.sh hosts META-INF/
+          zip -r9 "dist/Stealth-AdBlock-KSU.zip" module.prop customize.sh post-fs-data.sh service.sh uninstall.sh apply.sh stealthctl.sh hosts webroot META-INF/
 
       - name: Commit updated hosts
         run: |
@@ -54,9 +59,10 @@ jobs:
         with:
           tag_name: latest
           name: "Stealth AdBlock Latest Build"
-          files: dist/Stealth-AdBlock-KSU-*.zip
+          files: dist/Stealth-AdBlock-KSU.zip
           body: |
             Automated daily build of **Stealth AdBlock (Anti-Detect)** for KernelSU Next & Magisk.
             - Includes curated ad/tracker blocklist
             - Whitelists essential SDK & connectivity check endpoints to bypass app anti-adblock detection
+            - WebUI to edit whitelist / custom blocklist (KernelSU / KernelSU Next)
             - Cleanly resets DNS caches on boot
