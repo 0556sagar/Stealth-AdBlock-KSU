@@ -1,0 +1,62 @@
+name: Auto Update Blocklist & Build Module
+
+on:
+  schedule:
+    - cron: '0 0 * * *'
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/**'
+      - 'module.prop'
+      - 'customize.sh'
+      - 'service.sh'
+      - 'post-fs-data.sh'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Generate Stealth Anti-Detect Hosts
+        run: python3 scripts/build_hosts.py
+
+      - name: Update version & package Magisk/KSU zip
+        run: |
+          DATE_TAG=$(date +'%Y.%m.%d')
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          sed -i "s/^version=.*/version=v${DATE_TAG}-${SHORT_SHA}/" module.prop
+          sed -i "s/^versionCode=.*/versionCode=$(date +'%Y%m%d')/" module.prop
+          mkdir -p dist
+          zip -r9 "dist/Stealth-AdBlock-KSU-${DATE_TAG}.zip" module.prop customize.sh post-fs-data.sh service.sh hosts META-INF/
+
+      - name: Commit updated hosts
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add hosts module.prop
+          git commit -m "chore: auto-update anti-detect blocklist [skip ci]" || exit 0
+          git push
+
+      - name: Create or Update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Stealth AdBlock Latest Build"
+          files: dist/Stealth-AdBlock-KSU-*.zip
+          body: |
+            Automated daily build of **Stealth AdBlock (Anti-Detect)** for KernelSU Next & Magisk.
+            - Includes curated ad/tracker blocklist
+            - Whitelists essential SDK & connectivity check endpoints to bypass app anti-adblock detection
+            - Cleanly resets DNS caches on boot
