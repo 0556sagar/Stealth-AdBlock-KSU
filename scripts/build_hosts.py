@@ -39,7 +39,16 @@ ANTI_DETECT_WHITELIST = {
     "video-stats.l.google.com",
 }
 
-DOMAIN_REGEX = re.compile(r"^(?:0\.0\.0\.0|127\.0\.0\.1)?\s*([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})$")
+# Accepts "0.0.0.0 domain", "127.0.0.1 domain", bare "domain" and wildcard "*.domain"
+# (hosts files cannot do wildcards, so "*.domain" is reduced to "domain").
+DOMAIN_REGEX = re.compile(r"^(?:0\.0\.0\.0|127\.0\.0\.1)?\s*(?:\*\.)?([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})$")
+
+def is_whitelisted(domain):
+    """Exact match OR subdomain of a whitelisted entry (e.g. x.app-measurement.com)."""
+    for w in ANTI_DETECT_WHITELIST:
+        if domain == w or domain.endswith("." + w):
+            return True
+    return False
 
 def fetch_domains():
     blocked = set()
@@ -56,7 +65,7 @@ def fetch_domains():
                     else:
                         m = DOMAIN_REGEX.match(line)
                         domain = m.group(1).lower() if m else ""
-                    if domain and domain not in ANTI_DETECT_WHITELIST and not domain.endswith(".local"):
+                    if domain and not is_whitelisted(domain):
                         blocked.add(domain)
         except Exception as e:
             print(f"Failed to fetch {url}: {e}")
