@@ -1,11 +1,16 @@
+import sys
 import urllib.request
 import re
 import os
 
+# If fewer domains than this were collected, something went wrong (network error,
+# a source returning an HTML page...). Fail the build instead of shipping a near-empty list.
+MIN_DOMAINS = 50000
+
 # Curated ad & tracker sources (excluding aggressive domains that trigger app-level anti-adblock checks)
 BLOCKLIST_SOURCES = [
     "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
-    "https://big.oisd.nl/domainswild",
+    "https://small.oisd.nl/domainswild",  # use https://big.oisd.nl/domainswild for a much bigger (slower) list
     "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext",
 ]
 
@@ -89,4 +94,7 @@ def write_hosts(domains, output_path="hosts"):
 
 if __name__ == "__main__":
     domains = fetch_domains()
+    if len(domains) < MIN_DOMAINS:
+        print(f"ERROR: only {len(domains)} domains collected (< {MIN_DOMAINS}); keeping the previous hosts file.")
+        sys.exit(1)
     write_hosts(domains)
