@@ -1,63 +1,350 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stealth AdBlock WebUI</title>
-  <link rel="stylesheet" href="style.css" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>Stealth AdBlock</title>
+<style>
+:root{
+  --bg:#f4f6f8; --card:#ffffff; --text:#14202b; --muted:#5b6b79; --border:#dde3e8;
+  --accent:#0f766e; --accent-text:#ffffff; --danger:#b42318; --ok:#067647; --warn:#b54708;
+  --chip:#eef2f5;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#0e1418; --card:#172027; --text:#e6edf2; --muted:#8da0ae; --border:#26333d;
+    --accent:#2dd4bf; --accent-text:#04201c; --danger:#f97066; --ok:#47cd89; --warn:#fdb022;
+    --chip:#1f2b34;
+  }
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{
+  margin:0; background:var(--bg); color:var(--text);
+  font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) calc(88px + env(safe-area-inset-bottom,0)) env(safe-area-inset-left,0);
+}
+.wrap{max-width:640px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 14px}
+h1{font-size:1.25rem;margin:0}
+.badge{font-size:.8rem;font-weight:600;padding:5px 11px;border-radius:999px;background:var(--chip);color:var(--muted);white-space:nowrap}
+.badge.ok{color:var(--ok)} .badge.warn{color:var(--warn)} .badge.bad{color:var(--danger)}
+.note{background:var(--chip);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:.88rem;color:var(--muted);margin-bottom:14px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px 8px;text-align:center}
+.stat b{display:block;font-size:1.25rem}
+.stat span{font-size:.74rem;color:var(--muted)}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:var(--chip);padding:4px;border-radius:12px;margin-bottom:12px}
+.tabs button{border:0;background:transparent;color:var(--muted);font:inherit;font-weight:600;padding:10px;border-radius:9px;min-height:44px}
+.tabs button[aria-selected="true"]{background:var(--card);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.panel{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;margin-bottom:14px}
+.hint{margin:0 0 12px;font-size:.88rem;color:var(--muted)}
+.row{display:flex;gap:8px;margin-bottom:10px}
+input[type=text],input[type=search]{
+  flex:1;min-width:0;min-height:44px;padding:10px 12px;font:inherit;color:var(--text);
+  background:var(--bg);border:1px solid var(--border);border-radius:10px
+}
+input:focus{outline:2px solid var(--accent);outline-offset:1px}
+button.btn{min-height:44px;padding:0 16px;border:1px solid var(--border);background:var(--chip);color:var(--text);font:inherit;font-weight:600;border-radius:10px}
+button.primary{background:var(--accent);color:var(--accent-text);border-color:transparent}
+button:disabled{opacity:.55}
+ul{list-style:none;margin:8px 0 0;padding:0;max-height:46vh;overflow:auto}
+li{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 4px 6px 2px;border-top:1px solid var(--border)}
+li:first-child{border-top:0}
+li span{overflow-wrap:anywhere;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem}
+li button{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--danger);font-size:1.3rem;border-radius:10px}
+.empty{color:var(--muted);font-size:.9rem;text-align:center;padding:14px 0 4px}
+.result{margin:10px 0 0;font-size:.9rem;min-height:1.3em}
+.bar{
+  position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--border);
+  padding:10px 16px calc(10px + env(safe-area-inset-bottom,0));
+}
+.bar .in{max-width:640px;margin:0 auto;display:flex;align-items:center;gap:12px}
+.bar .in span{flex:1;font-size:.85rem;color:var(--muted)}
+.bar .in span.dirty{color:var(--warn);font-weight:600}
+.foot{font-size:.8rem;color:var(--muted);margin:2px 2px 0}
+#toast{
+  position:fixed;left:50%;bottom:calc(86px + env(safe-area-inset-bottom,0));transform:translateX(-50%);
+  max-width:90vw;background:var(--text);color:var(--bg);padding:10px 14px;border-radius:10px;font-size:.9rem;
+  opacity:0;pointer-events:none;transition:opacity .2s
+}
+#toast.show{opacity:1}
+</style>
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>🛡️ Stealth AdBlock</h1>
-      <p class="subtitle">Anti-Detect Hosts Manager • Anti-Bootloop Safe</p>
-      <div id="statusBadge" class="badge">Checking status...</div>
-    </header>
+<main class="wrap">
+  <header>
+    <h1>🛡️ Stealth AdBlock</h1>
+    <span id="badge" class="badge">Checking…</span>
+  </header>
 
-    <section class="stats-grid">
-      <div class="stat-card">
-        <span class="stat-value" id="blockedCount">-</span>
-        <span class="stat-label">Blocked Domains</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-value" id="whitelistCount">-</span>
-        <span class="stat-label">Whitelisted</span>
-      </div>
-      <div class="stat-card">
-        <span class="stat-value" id="customBlockCount">-</span>
-        <span class="stat-label">Custom Blocked</span>
-      </div>
-    </section>
+  <div id="preview" class="note" hidden>Preview mode: not running inside the KernelSU WebUI, so nothing here touches a device. Changes are kept in memory only.</div>
 
-    <section class="tabs">
-      <button class="tab-btn active" onclick="switchTab('whitelist')">Whitelist (Anti-Detect)</button>
-      <button class="tab-btn" onclick="switchTab('blacklist')">Custom Blocklist</button>
-    </section>
+  <section class="stats" aria-label="Statistics">
+    <div class="stat"><b id="sBlocked">–</b><span>Blocked domains</span></div>
+    <div class="stat"><b id="sWl">–</b><span>Whitelisted</span></div>
+    <div class="stat"><b id="sBl">–</b><span>Custom blocks</span></div>
+  </section>
 
-    <section id="whitelistPanel" class="panel active">
-      <div class="input-group">
-        <input type="text" id="whitelistInput" placeholder="e.g. ads.domain.com" />
-        <button onclick="addDomain('whitelist')">Add</button>
-      </div>
-      <p class="hint">Domains here will never be blocked (useful if an app detects adblock).</p>
-      <ul id="whitelistList" class="domain-list"></ul>
-    </section>
-
-    <section id="blacklistPanel" class="panel">
-      <div class="input-group">
-        <input type="text" id="blacklistInput" placeholder="e.g. analytics.domain.com" />
-        <button onclick="addDomain('blacklist')">Block</button>
-      </div>
-      <p class="hint">Extra domains to block immediately across all apps & browsers.</p>
-      <ul id="blacklistList" class="domain-list"></ul>
-    </section>
-
-    <footer class="actions">
-      <button class="primary-btn" onclick="applyChanges()">Apply & Flush DNS</button>
-      <button class="secondary-btn" onclick="resetBootGuard()">Reset Boot Guard</button>
-    </footer>
-    <div id="toast" class="toast"></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tabWl" aria-selected="true">Whitelist</button>
+    <button role="tab" id="tabBl" aria-selected="false">Custom blocklist</button>
   </div>
-  <script src="app.js"></script>
+
+  <section class="panel">
+    <p class="hint" id="hint"></p>
+    <div class="row">
+      <input type="text" id="domain" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Domain to add">
+      <button class="btn" id="addBtn">Add</button>
+    </div>
+    <input type="search" id="filter" placeholder="Search this list" aria-label="Search this list" autocomplete="off">
+    <ul id="list"></ul>
+    <p class="empty" id="empty" hidden></p>
+  </section>
+
+  <section class="panel">
+    <p class="hint">Check whether a domain is blocked right now (reads the live hosts file). Handy when an app says "ad blocker detected".</p>
+    <div class="row">
+      <input type="text" id="checkInput" placeholder="ads.example.com" inputmode="url" autocapitalize="none" autocomplete="off" spellcheck="false" aria-label="Domain to check">
+      <button class="btn" id="checkBtn">Check</button>
+    </div>
+    <p class="result" id="checkResult" aria-live="polite"></p>
+  </section>
+
+  <p class="foot">Whitelisting a domain also whitelists its subdomains. The whitelist wins over the blocklist. Changes apply to new DNS lookups straight away; if an app still behaves as before, force-stop it or reboot.</p>
+</main>
+
+<div class="bar"><div class="in">
+  <span id="dirty">No changes</span>
+  <button class="btn primary" id="saveBtn">Save &amp; apply</button>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script>
+(() => {
+'use strict';
+
+const MOD = '/data/adb/modules/stealth_adblock_ksu';
+const DOMAIN_RE = /^(?=.{4,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
+const $ = (id) => document.getElementById(id);
+
+const TEXT = {
+  wl: { hint: 'Domains here are never blocked (and neither are their subdomains). Add a domain if an app shows "ad blocker detected", shows "no internet" or stops loading.',
+        ph: 'e.g. imasdk.googleapis.com', empty: 'No whitelisted domains yet.' },
+  bl: { hint: 'Extra domains to block on top of the daily blocklist.',
+        ph: 'e.g. tracker.example.com', empty: 'No custom blocked domains yet.' }
+};
+
+const state = {
+  tab: 'wl', wl: [], bl: [],
+  saved: { wl: '[]', bl: '[]' },
+  stats: { live: 0, built: 0, disabled: 0, loaded: false }
+};
+
+/* ---------- talking to the device ---------- */
+
+const hasKsu = () => typeof window.ksu !== 'undefined' && typeof window.ksu.exec === 'function';
+const shq = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
+let seq = 0;
+
+function execReal(cmd) {
+  return new Promise((resolve, reject) => {
+    const cb = '__stealth_cb_' + Date.now() + '_' + (seq++);
+    const timer = setTimeout(() => { delete window[cb]; reject(new Error('Command timed out')); }, 30000);
+    window[cb] = (errno, stdout, stderr) => {
+      clearTimeout(timer); delete window[cb];
+      resolve({ errno: Number(errno), stdout: String(stdout || ''), stderr: String(stderr || '') });
+    };
+    try { window.ksu.exec(cmd, '{}', cb); }
+    catch (e) { clearTimeout(timer); delete window[cb]; reject(e); }
+  });
+}
+
+/* In-memory stand-in so the page can be previewed in a normal browser. */
+const mock = { wl: ['connectivitycheck.gstatic.com'], bl: ['tracker.example.com'], built: 138204 };
+async function ctlMock(args) {
+  const [op, a, b] = args;
+  const ok = (stdout) => ({ errno: 0, stdout: stdout || '', stderr: '' });
+  if (op === 'status') return ok(mock.built + ' ' + mock.built + ' 0');
+  if (op === 'read') return ok(mock[a].join('\n'));
+  if (op === 'write') { mock[a] = atob(b).split('\n').filter(Boolean); return ok(); }
+  if (op === 'apply') return ok();
+  if (op === 'check') return ok(/(^|\.)doubleclick\.net$/.test(a) ? 'blocked' : 'allowed');
+  return { errno: 2, stdout: '', stderr: 'unknown command' };
+}
+
+async function ctl(...args) {
+  if (!hasKsu()) return ctlMock(args);
+  return execReal('sh ' + MOD + '/stealthctl.sh ' + args.map(shq).join(' '));
+}
+
+/* ---------- helpers ---------- */
+
+function normalize(raw) {
+  let d = raw.trim().toLowerCase();
+  d = d.replace(/^[a-z][a-z0-9+.-]*:\/\//, '');   // protocol
+  d = d.replace(/^[^@\/]*@/, '');                 // user@
+  d = d.split(/[\/?#:]/)[0];                      // path, query, port
+  return d.replace(/^\*\./, '').replace(/\.$/, '');
+}
+const sorted = (a) => Array.from(new Set(a)).sort();
+const dirty = () => JSON.stringify(state.wl) !== state.saved.wl || JSON.stringify(state.bl) !== state.saved.bl;
+
+let toastTimer;
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+const fmt = (n) => Number(n).toLocaleString();
+
+/* ---------- rendering ---------- */
+
+function renderStats() {
+  const s = state.stats;
+  $('sBlocked').textContent = s.loaded ? fmt(s.built) : '–';
+  $('sWl').textContent = fmt(state.wl.length);
+  $('sBl').textContent = fmt(state.bl.length);
+  const b = $('badge');
+  b.className = 'badge';
+  if (!s.loaded) { b.textContent = 'Checking…'; return; }
+  if (s.disabled) { b.textContent = 'Module disabled'; b.classList.add('bad'); }
+  else if (s.live > 0 && s.live === s.built) { b.textContent = 'Active'; b.classList.add('ok'); }
+  else if (s.live === 0) { b.textContent = 'Reboot needed'; b.classList.add('warn'); }
+  else { b.textContent = 'Reboot to fully apply'; b.classList.add('warn'); }
+}
+
+function renderList() {
+  const t = TEXT[state.tab];
+  $('hint').textContent = t.hint;
+  $('domain').placeholder = t.ph;
+  $('addBtn').textContent = state.tab === 'wl' ? 'Allow' : 'Block';
+  const q = $('filter').value.trim().toLowerCase();
+  const items = state[state.tab].filter((d) => !q || d.includes(q));
+  const ul = $('list');
+  ul.textContent = '';
+  for (const d of items) {
+    const li = document.createElement('li');
+    const sp = document.createElement('span'); sp.textContent = d;
+    const rm = document.createElement('button');
+    rm.type = 'button'; rm.textContent = '✕'; rm.setAttribute('aria-label', 'Remove ' + d);
+    rm.addEventListener('click', () => removeDomain(d));
+    li.append(sp, rm); ul.appendChild(li);
+  }
+  const e = $('empty');
+  e.hidden = items.length > 0;
+  e.textContent = q ? 'No matches.' : t.empty;
+}
+
+function renderBar() {
+  const d = dirty();
+  const el = $('dirty');
+  el.textContent = d ? 'Unsaved changes' : 'No changes';
+  el.className = d ? 'dirty' : '';
+}
+
+function render() { renderStats(); renderList(); renderBar(); }
+
+/* ---------- actions ---------- */
+
+function addDomains() {
+  const tokens = $('domain').value.split(/[\s,;]+/).filter(Boolean);
+  if (!tokens.length) return;
+  const key = state.tab, list = state[key];
+  let added = 0; const bad = [];
+  for (const raw of tokens) {
+    const d = normalize(raw);
+    if (!DOMAIN_RE.test(d)) { bad.push(raw); continue; }
+    if (!list.includes(d)) { list.push(d); added++; }
+  }
+  state[key] = sorted(list);
+  $('domain').value = bad.join(' ');
+  if (bad.length) toast('Invalid: ' + bad.slice(0, 3).join(', ') + (bad.length > 3 ? '…' : ''));
+  else if (!added) toast('Already in the list');
+  render();
+}
+
+function removeDomain(d) {
+  state[state.tab] = state[state.tab].filter((x) => x !== d);
+  render();
+}
+
+async function save() {
+  const btn = $('saveBtn'); btn.disabled = true; btn.textContent = 'Applying…';
+  try {
+    for (const key of ['wl', 'bl']) {
+      const r = await ctl('write', key, btoa(state[key].join('\n')));
+      if (r.errno !== 0) throw new Error(r.stderr.trim() || 'Could not save the ' + (key === 'wl' ? 'whitelist' : 'blocklist'));
+    }
+    const a = await ctl('apply');
+    if (a.errno !== 0) throw new Error(a.stderr.trim() || 'Could not rebuild the hosts file');
+    state.saved = { wl: JSON.stringify(state.wl), bl: JSON.stringify(state.bl) };
+    await loadStatus();
+    toast('Saved and applied');
+  } catch (e) {
+    toast('Error: ' + (e && e.message ? e.message : e));
+  } finally {
+    btn.disabled = false; btn.textContent = 'Save & apply'; render();
+  }
+}
+
+async function checkDomain() {
+  const out = $('checkResult');
+  const d = normalize($('checkInput').value);
+  if (!DOMAIN_RE.test(d)) { out.style.color = 'var(--danger)'; out.textContent = 'Enter a valid domain.'; return; }
+  out.style.color = 'var(--muted)'; out.textContent = 'Checking…';
+  try {
+    const r = await ctl('check', d);
+    const v = r.stdout.trim();
+    if (v === 'blocked') { out.style.color = 'var(--ok)'; out.textContent = d + ' is blocked.'; }
+    else if (v === 'allowed') { out.style.color = 'var(--warn)'; out.textContent = d + ' is not in the live hosts file, so it is not blocked.'; }
+    else throw new Error(r.stderr.trim() || 'Unexpected answer');
+  } catch (e) { out.style.color = 'var(--danger)'; out.textContent = 'Error: ' + (e.message || e); }
+}
+
+async function loadStatus() {
+  const r = await ctl('status');
+  const p = r.stdout.trim().split(/\s+/).map(Number);
+  state.stats = { live: p[0] || 0, built: p[1] || 0, disabled: p[2] || 0, loaded: true };
+}
+
+async function loadAll() {
+  try {
+    const [st, wl, bl] = await Promise.all([ctl('status'), ctl('read', 'wl'), ctl('read', 'bl')]);
+    const p = st.stdout.trim().split(/\s+/).map(Number);
+    state.stats = { live: p[0] || 0, built: p[1] || 0, disabled: p[2] || 0, loaded: true };
+    state.wl = sorted(wl.stdout.split('\n').map((s) => s.trim()).filter(Boolean));
+    state.bl = sorted(bl.stdout.split('\n').map((s) => s.trim()).filter(Boolean));
+    state.saved = { wl: JSON.stringify(state.wl), bl: JSON.stringify(state.bl) };
+  } catch (e) {
+    toast('Could not read the module: ' + (e.message || e));
+  }
+  render();
+}
+
+/* ---------- wiring ---------- */
+
+function setTab(tab) {
+  state.tab = tab;
+  $('tabWl').setAttribute('aria-selected', String(tab === 'wl'));
+  $('tabBl').setAttribute('aria-selected', String(tab === 'bl'));
+  $('filter').value = '';
+  renderList();
+}
+
+$('tabWl').addEventListener('click', () => setTab('wl'));
+$('tabBl').addEventListener('click', () => setTab('bl'));
+$('addBtn').addEventListener('click', addDomains);
+$('domain').addEventListener('keydown', (e) => { if (e.key === 'Enter') addDomains(); });
+$('filter').addEventListener('input', renderList);
+$('saveBtn').addEventListener('click', save);
+$('checkBtn').addEventListener('click', checkDomain);
+$('checkInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') checkDomain(); });
+
+if (!hasKsu()) $('preview').hidden = false;
+render();
+loadAll();
+})();
+</script>
 </body>
 </html>
