@@ -1,7 +1,6 @@
 #!/system/bin/sh
 # Rebuild the module's systemless hosts payload from the generated base list
-# plus user overrides. Whitelist matching is done as domain suffix matching,
-# not by constructing a user-controlled regular expression.
+# plus user overrides. Suffix allowlist checks are O(domain-labels), not O(N*M).
 MODDIR=${0%/*}
 UDIR=${STEALTH_UDIR:-/data/adb/stealth_adblock}
 BASE="$MODDIR/hosts.base"
@@ -22,11 +21,8 @@ clean_domains() {
     grep -E "$DOM_RE" |
     sort -u
 }
-
 clean_domains "$UDIR/whitelist.txt" > "$WL" || exit 1
 
-# Parse both hosts-format and bare-domain input. A whitelist entry exempts
-# itself and every subdomain; invalid lines and localhost aliases are ignored.
 {
   cat "$BASE"
   clean_domains "$UDIR/custom_block.txt" | sed 's/^/0.0.0.0 /'
@@ -38,10 +34,12 @@ clean_domains "$UDIR/whitelist.txt" > "$WL" || exit 1
     }
     close(wlfile)
   }
-  function exempt(d, w) {
-    for (w in allow) {
-      if (d == w || (length(d) > length(w) &&
-          substr(d, length(d)-length(w), length(w)+1) == "." w)) return 1
+  function exempt(d, parts, n, i, suffix) {
+    n=split(d, parts, ".")
+    for (i=1; i<=n; i++) {
+      suffix=parts[i]
+      for (j=i+1; j<=n; j++) suffix=suffix "." parts[j]
+      if (suffix in allow) return 1
     }
     return 0
   }
@@ -65,14 +63,11 @@ if [ "${COUNT:-0}" -lt 1000 ]; then
   exit 1
 fi
 
-# Keep the stock local hostname mappings, then append the filtered blocklist.
 {
   printf '127.0.0.1 localhost\n::1 localhost\n::1 ip6-localhost\n::1 ip6-loopback\n'
   cat "$TMP"
 } > "$TMP.final" || { rm -f "$TMP" "$WL" "$TMP.final"; exit 1; }
 
-# Write in place so an already-established systemless bind/magic mount sees
-# the new contents without replacing the mounted inode.
 cat "$TMP.final" > "$OUT" || { rm -f "$TMP" "$WL" "$TMP.final"; echo "could not write module hosts payload" >&2; exit 1; }
 chmod 0644 "$OUT" 2>/dev/null
 chown 0:0 "$OUT" 2>/dev/null
