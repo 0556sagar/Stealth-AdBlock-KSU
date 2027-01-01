@@ -41,3 +41,8 @@ There is no VPN interface, local proxy, notification, or app overlay. A network-
 ## Build and test
 
 Run `python3 -m unittest discover -s scripts -p 'test_*.py' -v`. A successful CI build verifies parser/tests and ZIP packaging; only on-device testing confirms behavior on a particular ROM and device.
+
+
+## Release artifact and generated data
+
+The million-domain hosts payload is generated during CI and included in the public ZIP release. It is intentionally not committed back into the source branch, avoiding very large generated-data commits and concurrent push conflicts. The release is the installable artifact; the repository keeps the source builder and tests.
