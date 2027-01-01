@@ -18,6 +18,7 @@ on:
       - 'uninstall.sh'
       - 'apply.sh'
       - 'stealthctl.sh'
+      - 'README.md'
 
 permissions:
   contents: write
@@ -34,7 +35,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Generate Stealth Anti-Detect Hosts
+      - name: Run parser and domain-validation tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
+
+      - name: Generate validated Stealth hosts list
         run: python3 scripts/build_hosts.py
 
       - name: Update version & package Magisk/KSU zip
@@ -51,7 +55,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add hosts module.prop
-          git commit -m "chore: auto-update anti-detect blocklist [skip ci]" || exit 0
+          git commit -m "chore: update validated adblock hosts [skip ci]" || exit 0
           git push
 
       - name: Create or Update GitHub Release
@@ -61,8 +65,10 @@ jobs:
           name: "Stealth AdBlock Latest Build"
           files: dist/Stealth-AdBlock-KSU.zip
           body: |
-            Automated daily build of **Stealth AdBlock (Anti-Detect)** for KernelSU Next & Magisk.
-            - Includes curated ad/tracker blocklist
-            - Whitelists essential SDK & connectivity check endpoints to bypass app anti-adblock detection
-            - WebUI to edit whitelist / custom blocklist (KernelSU / KernelSU Next)
-            - Cleanly resets DNS caches on boot
+            Automated build of Stealth AdBlock for KernelSU Next & Magisk.
+            - Multi-source validated ad/tracker hosts list
+            - No VPN, local proxy, or app-facing status service
+            - Conservative OS connectivity-check exemptions only
+            - KernelSU WebUI whitelist/custom blocklist
+            - Parser and hostname validation tests
+            - Hosts-only filtering has app/network compatibility limitations
