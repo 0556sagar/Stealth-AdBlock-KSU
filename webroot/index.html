@@ -139,7 +139,7 @@ const TEXT = {
 const state = {
   tab: 'wl', wl: [], bl: [],
   saved: { wl: '[]', bl: '[]' },
-  stats: { live: 0, built: 0, disabled: 0, loaded: false }
+  stats: { live: 0, built: 0, disabled: 0, mounted: 0, loaded: false }
 };
 
 /* ---------- talking to the device ---------- */
@@ -166,7 +166,7 @@ const mock = { wl: ['connectivitycheck.gstatic.com'], bl: ['tracker.example.com'
 async function ctlMock(args) {
   const [op, a, b] = args;
   const ok = (stdout) => ({ errno: 0, stdout: stdout || '', stderr: '' });
-  if (op === 'status') return ok(mock.built + ' ' + mock.built + ' 0');
+  if (op === 'status') return ok(mock.built + ' ' + mock.built + ' 0 1');
   if (op === 'read') return ok(mock[a].join('\n'));
   if (op === 'write') { mock[a] = atob(b).split('\n').filter(Boolean); return ok(); }
   if (op === 'apply') return ok();
@@ -209,7 +209,7 @@ function renderStats() {
   b.className = 'badge';
   if (!s.loaded) { b.textContent = 'Checking…'; return; }
   if (s.disabled) { b.textContent = 'Module disabled'; b.classList.add('bad'); }
-  else if (s.live > 0 && s.live === s.built) { b.textContent = 'Active'; b.classList.add('ok'); }
+  else if (s.mounted && s.live > 0 && s.live === s.built) { b.textContent = 'Active'; b.classList.add('ok'); }\n  else if (!s.mounted) { b.textContent = 'Mount inactive'; b.classList.add('bad'); }
   else if (s.live === 0) { b.textContent = 'Reboot needed'; b.classList.add('warn'); }
   else { b.textContent = 'Reboot to fully apply'; b.classList.add('warn'); }
 }
@@ -305,7 +305,7 @@ async function checkDomain() {
 async function loadStatus() {
   const r = await ctl('status');
   const p = r.stdout.trim().split(/\s+/).map(Number);
-  state.stats = { live: p[0] || 0, built: p[1] || 0, disabled: p[2] || 0, loaded: true };
+  state.stats = { live: p[0] || 0, built: p[1] || 0, disabled: p[2] || 0, mounted: p[3] || 0, loaded: true };
 }
 
 async function loadAll() {

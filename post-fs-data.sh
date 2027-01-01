@@ -1,4 +1,7 @@
 #!/system/bin/sh
-# Runs before the module overlay is mounted: rebuild the live hosts file.
+# Runs during early boot. Build the payload before Android starts app processes.
 MODDIR=${0%/*}
-sh "$MODDIR/apply.sh"
+if ! sh "$MODDIR/apply.sh"; then
+  echo "Stealth AdBlock: hosts rebuild failed; leaving previous payload untouched" >&2
+  exit 1
+fi
