@@ -312,7 +312,7 @@ async function loadAll() {
   try {
     const [st, wl, bl] = await Promise.all([ctl('status'), ctl('read', 'wl'), ctl('read', 'bl')]);
     const p = st.stdout.trim().split(/\s+/).map(Number);
-    state.stats = { live: p[0] || 0, built: p[1] || 0, disabled: p[2] || 0, loaded: true };
+    state.stats = { live: p[0] || 0, built: p[1] || 0, disabled: p[2] || 0, mounted: p[3] || 0, loaded: true };
     state.wl = sorted(wl.stdout.split('\n').map((s) => s.trim()).filter(Boolean));
     state.bl = sorted(bl.stdout.split('\n').map((s) => s.trim()).filter(Boolean));
     state.saved = { wl: JSON.stringify(state.wl), bl: JSON.stringify(state.bl) };
