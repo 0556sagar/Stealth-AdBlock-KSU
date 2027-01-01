@@ -1,10 +1,12 @@
-# Stealth AdBlock (Anti-Detect) Hosts File
-# Auto-generated with Anti-Adblock Detection Whitelist
+# Stealth AdBlock - validated systemless hosts list
+# Generated from multiple public ad/tracker sources.
+# OS connectivity probes are exempt; ad SDK domains are not.
 127.0.0.1 localhost
 ::1 localhost
 ::1 ip6-localhost
 ::1 ip6-loopback
 0.0.0.0 0-02.net
+0.0.0.0 0.0.0.0
 0.0.0.0 0.0.0.0.creative.hpyrdr.com
 0.0.0.0 0.0.0.0.hpyrdr.com
 0.0.0.0 0.ackzany.com
@@ -7984,6 +7986,7 @@
 0.0.0.0 ads-stats.com
 0.0.0.0 ads-stream.com
 0.0.0.0 ads-t.ru
+0.0.0.0 ads-thanhnien-vn.cdn.ampproject.org
 0.0.0.0 ads-tm-glb.click
 0.0.0.0 ads-tr.bigmining.com
 0.0.0.0 ads-tracking.com
@@ -13273,6 +13276,7 @@
 0.0.0.0 ampmetrics.techcrunch.com
 0.0.0.0 ampower.me
 0.0.0.0 amprtc.media.net
+0.0.0.0 amptrack-dailymail-co-uk.cdn.ampproject.org
 0.0.0.0 amptrack.dailymail.co.uk
 0.0.0.0 amputscocu.casa
 0.0.0.0 ampxchange.com
@@ -13537,6 +13541,7 @@
 0.0.0.0 analytics-collector-28944298.us-east-1.elb.amazonaws.com
 0.0.0.0 analytics-dataplane.invideo.io
 0.0.0.0 analytics-dev.mimiyowa.com
+0.0.0.0 analytics-digit-in.cdn.ampproject.org
 0.0.0.0 analytics-egain.com
 0.0.0.0 analytics-em.netlify.app
 0.0.0.0 analytics-eu.clickdimensions.com
@@ -15453,6 +15458,7 @@
 0.0.0.0 anycubicworld.shop
 0.0.0.0 anylist.c.appier.net
 0.0.0.0 anym8.com
+0.0.0.0 anymind360-com.cdn.ampproject.org
 0.0.0.0 anymind360.com
 0.0.0.0 anymorestaying.com
 0.0.0.0 anyonemost.com
@@ -16306,6 +16312,7 @@
 0.0.0.0 app-lon06.marketo.com
 0.0.0.0 app-lon07.marketo.com
 0.0.0.0 app-lon08.marketo.com
+0.0.0.0 app-measurement.com
 0.0.0.0 app-momentum.com
 0.0.0.0 app-monitor.spacecape.com
 0.0.0.0 app-performance.music.amazon.dev
@@ -25841,6 +25848,7 @@
 0.0.0.0 cdn-api.appadhoc.com
 0.0.0.0 cdn-as.jivox.com
 0.0.0.0 cdn-assets.prfct.cc
+0.0.0.0 cdn-bongdadem-net.cdn.ampproject.org
 0.0.0.0 cdn-cbc-v3.conductrics.com
 0.0.0.0 cdn-cf-hc-banners.hgonline.net
 0.0.0.0 cdn-cf.postitial.com
@@ -46309,6 +46317,7 @@
 0.0.0.0 fundektris.tech
 0.0.0.0 fundelaris-invest-biz.pages.dev
 0.0.0.0 fundescended.com
+0.0.0.0 fundingchoicesmessages.google.com
 0.0.0.0 fundirimpi.casa
 0.0.0.0 fundpilotaianalisis.pro
 0.0.0.0 fundraiserprestigedescent.com
@@ -63655,6 +63664,7 @@
 0.0.0.0 localedgemedia.com
 0.0.0.0 localglobaldates.com
 0.0.0.0 localh0st.info
+0.0.0.0 localhost.localdomain
 0.0.0.0 localo.fr
 0.0.0.0 localselectionau.com
 0.0.0.0 localsnapsext.com
@@ -63783,6 +63793,7 @@
 0.0.0.0 log-va.tiktokv.com
 0.0.0.0 log-video.baotintuc.vn
 0.0.0.0 log-vietnamdaily.zadn.vn
+0.0.0.0 log-vietnamplus-vn.cdn.ampproject.org
 0.0.0.0 log-vovworld.zadn.vn
 0.0.0.0 log.1vn.app
 0.0.0.0 log.247post.vn
@@ -69755,6 +69766,7 @@
 0.0.0.0 metrics-a.wbx2.com
 0.0.0.0 metrics-api.librato.com
 0.0.0.0 metrics-broker.prod.p.tf1.fr
+0.0.0.0 metrics-cbslocal-com.cdn.ampproject.org
 0.0.0.0 metrics-config.icloud.com
 0.0.0.0 metrics-content.duckduckgo.com
 0.0.0.0 metrics-dra.dt.hicloud.com
@@ -81467,6 +81479,7 @@
 0.0.0.0 pgkmbmnndmwwo.online
 0.0.0.0 pgkozpsbzjrbz.website
 0.0.0.0 pgl.example.com
+0.0.0.0 pgl.example0101
 0.0.0.0 pglstatp-toutiao.com
 0.0.0.0 pgmediaserve.com
 0.0.0.0 pgmjoznfuvjvf.online
@@ -93625,6 +93638,7 @@
 0.0.0.0 sbardcanto.casa
 0.0.0.0 sbavaprede.casa
 0.0.0.0 sbbanalytics.com
+0.0.0.0 sbbanner-com.cdn.ampproject.org
 0.0.0.0 sbbanner.com
 0.0.0.0 sbbbuwaxthmsy.site
 0.0.0.0 sbbd1.qulishi.com
@@ -99511,6 +99525,7 @@
 0.0.0.0 statespiecehooter.com
 0.0.0.0 statetc.nate.com
 0.0.0.0 statgw.devtodev.com
+0.0.0.0 static-addtoany-com.cdn.ampproject.org
 0.0.0.0 static-ads.zaloapp.com
 0.0.0.0 static-bp.kameleoon.com
 0.0.0.0 static-cdn.adblade.com
@@ -113228,6 +113243,7 @@
 0.0.0.0 v8push.pinsightmedia.com
 0.0.0.0 v8y6q3peumwlz63cw7go5okegzxnpc2.cyou
 0.0.0.0 v96h34w.lo417jfyll1kr32enmppbolh7egj4.cyou
+0.0.0.0 v9banners-com.cdn.ampproject.org
 0.0.0.0 v9banners.com
 0.0.0.0 v9hoh7.webwave.dev
 0.0.0.0 v9k3p6.lat
@@ -121578,6 +121594,7 @@
 0.0.0.0 www.analpics.net
 0.0.0.0 www.analyse-velanovasolution.pro
 0.0.0.0 www.analyticdns.org
+0.0.0.0 www.analytics-digit-in.cdn.ampproject.org
 0.0.0.0 www.analytics.247sports.com
 0.0.0.0 www.analytics.ero-advertising.com
 0.0.0.0 www.analytics.icons8.com
@@ -149070,7 +149087,9 @@
 0.0.0.0 xmzxfealtgmkz.website
 0.0.0.0 xn--21955-gya.biz
 0.0.0.0 xn--22455-udb.biz
+0.0.0.0 xn--2ss830adjbqy7h.xn--fiqs8s
 0.0.0.0 xn--30986-udb.biz
+0.0.0.0 xn--80afden1bnch4a.xn--p1ai
 0.0.0.0 xn--adspace-kvg.ero-advertising.com
 0.0.0.0 xn--blckchain-17c.com
 0.0.0.0 xn--discrd-zxa.com
