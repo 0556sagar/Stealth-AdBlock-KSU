@@ -1,46 +1,43 @@
 # Stealth AdBlock
 
-Systemless hosts-based ad/tracker blocker for **KernelSU Next** and **Magisk**. It does not create a VPN, local proxy, or app-facing blocking service. The normal Android hosts resolver is used, so there is no VPN notification or in-app overlay from this module.
+Systemless hosts-based ad/tracker blocker for **KernelSU Next** and **Magisk**. No VPN, local proxy, notification, or in-app overlay is created.
 
 ## Install
 
 1. Download the ZIP from [GitHub Releases](https://github.com/0556sagar/Stealth-AdBlock-KSU/releases/latest).
-2. Install in KernelSU Next or Magisk and reboot.
-3. Open the module WebUI (KernelSU Next) to manage the whitelist and custom blocklist.
-4. Confirm the WebUI reports **Active**. **Mount inactive** means the live `/system/etc/hosts` does not match the module payload.
+2. Install/update in KernelSU Next or Magisk and reboot.
+3. Manage whitelist/custom domains in the KernelSU WebUI.
+4. Confirm WebUI reports **Active**; **Mount inactive** means the live hosts file does not match the module payload.
 
-## Blocking algorithm
+## Large blocklist
 
-1. GitHub Actions fetches multiple independent public ad/tracker sources.
-2. Each source is parsed and validated independently. Invalid hostnames, comments, malformed rules, and unsafe entries are discarded.
-3. The build requires at least two healthy sources and at least 50,000 unique valid domains. A failed or truncated update never replaces the previous generated hosts file.
-4. Only OS connectivity-check domains are exempt by default. Ad SDK, ad-serving, and measurement domains are not blanket-whitelisted.
-5. At boot and when the WebUI applies changes, the module merges the generated list with the user's custom blocks, removes whitelist matches (including subdomains), deduplicates entries, validates the final count, and writes the payload only after the temporary file is complete.
-6. The WebUI reports the live blocked count and whether the active systemless hosts file matches the module payload; it does not infer protection merely from the module being enabled.
+The automated builder combines:
+- [1Hosts Xtra](https://github.com/badmojr/1Hosts) — aggressive, large ad/tracker/privacy list.
+- [StevenBlack hosts](https://github.com/StevenBlack/hosts).
+- [OISD small](https://oisd.nl/).
+- [PGL Yoyo ad servers](https://pgl.yoyo.org/adservers/).
+
+The build validates domains, deduplicates across sources, exempts only a small set of Android connectivity-check hosts, and requires at least **1,000,000 unique domains** from at least two healthy sources. If sources fail, are truncated, or the combined count falls below the threshold, the previous generated hosts file is not replaced. The list is refreshed by GitHub Actions daily and on manual workflow dispatch.
+
+### Important: large-list trade-offs
+
+A million-entry hosts file is very large compared with normal Android hosts files. It can increase module ZIP size, boot-time processing, resolver memory use, and app/network lookup overhead. The aggressive 1Hosts Xtra source may also cause false positives and break legitimate app features. If the phone becomes slow, apps show connectivity errors, or boot is affected, disable this module from recovery/KernelSU and use a smaller list. This release is not guaranteed to be suitable for every Android build.
+
+Hosts files cannot represent wildcard rules. The builder accepts domain/hosts entries only; it does not pretend that one wildcard entry blocks every subdomain. Apps using their own DoH, hard-coded IPs, custom network stacks, or same-host ad delivery may bypass hosts filtering.
 
 ## User lists
 
-- `/data/adb/stealth_adblock/whitelist.txt`: one domain per line. A listed domain and its subdomains are exempt.
+- `/data/adb/stealth_adblock/whitelist.txt`: one domain per line; a domain and its subdomains are exempt.
 - `/data/adb/stealth_adblock/custom_block.txt`: one additional domain per line.
 - Root-shell status: `sh /data/adb/modules/stealth_adblock_ksu/stealthctl.sh status`.
 - Check a domain: `sh /data/adb/modules/stealth_adblock_ksu/stealthctl.sh check example.com`.
 
-The whitelist takes precedence over the custom blocklist and generated sources. Use it only for domains whose blocking breaks a required app function.
+Whitelist takes precedence over generated/custom blocks. Add only narrow exceptions when a required feature breaks.
 
 ## What apps can observe
 
-This module exposes no VPN interface, local proxy, notification, or app overlay. However, a network-aware app may infer that a request is blocked when an ad endpoint fails. This is a consequence of DNS/hosts filtering, not a visible "adblock enabled" flag. The module does not spoof app integrity, hide root, patch apps, or defeat anti-cheat/anti-tamper checks.
-
-## Limitations and safety
-
-- Hosts filtering works only when an app uses Android's normal hostname resolution and respects the system hosts file. Apps with their own DNS-over-HTTPS, hard-coded IPs, or custom network stacks can bypass it.
-- Ads served from the same host as app content cannot reliably be separated by a hosts file. YouTube and similar services are examples.
-- Hosts filtering cannot remove page elements or defeat JavaScript/DOM anti-adblock checks. Browser cosmetic filtering requires a browser content blocker.
-- A whitelist entry intentionally allows that domain and all subdomains.
-- Another root module that replaces or mounts `/system/etc/hosts` may override this module. Use only one hosts-provider module.
-- Removing an ad SDK domain may break consent prompts, app features, or telemetry. Review app behavior and add a narrow whitelist entry if a required feature stops working.
-- A successful ZIP build verifies scripts and packaging, not real-world blocking on every device/app/network. Device-side testing is required.
+There is no VPN interface, local proxy, notification, or app overlay. A network-aware app can still infer filtering from failed ad requests. The module does not spoof app integrity, hide root, patch apps, or defeat anti-cheat/anti-tamper checks.
 
 ## Build and test
 
-`python3 -m unittest discover -s scripts -p 'test_*.py'` runs parser/validation tests. The release workflow then downloads live sources, validates the combined list, packages the module, and publishes the ZIP to the public `latest` release.
+Run `python3 -m unittest discover -s scripts -p 'test_*.py' -v`. A successful CI build verifies parser/tests and ZIP packaging; only on-device testing confirms behavior on a particular ROM and device.
