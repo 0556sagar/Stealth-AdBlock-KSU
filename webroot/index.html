@@ -209,7 +209,8 @@ function renderStats() {
   b.className = 'badge';
   if (!s.loaded) { b.textContent = 'Checking…'; return; }
   if (s.disabled) { b.textContent = 'Module disabled'; b.classList.add('bad'); }
-  else if (s.mounted && s.live > 0 && s.live === s.built) { b.textContent = 'Active'; b.classList.add('ok'); }\n  else if (!s.mounted) { b.textContent = 'Mount inactive'; b.classList.add('bad'); }
+  else if (s.mounted && s.live > 0 && s.live === s.built) { b.textContent = 'Active'; b.classList.add('ok'); }
+  else if (!s.mounted) { b.textContent = 'Mount inactive'; b.classList.add('bad'); }
   else if (s.live === 0) { b.textContent = 'Reboot needed'; b.classList.add('warn'); }
   else { b.textContent = 'Reboot to fully apply'; b.classList.add('warn'); }
 }
