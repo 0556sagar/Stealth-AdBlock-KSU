@@ -1,100 +1,155 @@
-import sys
-import urllib.request
-import re
+#!/usr/bin/env python3
+"""Build a validated, system-hosts-compatible ad/tracker blocklist.
+
+No VPN, proxy, app instrumentation, root-hiding, or anti-cheat behavior is used.
+The only default exemptions are Android connectivity checks to avoid false
+"offline" state; ad SDK and ad-serving domains remain eligible for blocking.
+"""
+from __future__ import annotations
+
 import os
+import re
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
 
-# If fewer domains than this were collected, something went wrong (network error,
-# a source returning an HTML page...). Fail the build instead of shipping a near-empty list.
-MIN_DOMAINS = 50000
-
-# Curated ad & tracker sources (excluding aggressive domains that trigger app-level anti-adblock checks)
+MIN_DOMAINS = 50_000
+MIN_SOURCE_DOMAINS = 500
+MIN_HEALTHY_SOURCES = 2
 BLOCKLIST_SOURCES = [
     "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts",
-    "https://small.oisd.nl/domainswild",  # use https://big.oisd.nl/domainswild for a much bigger (slower) list
+    "https://small.oisd.nl/domainswild",
     "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=hosts&showintro=0&mimetype=plaintext",
 ]
 
-# Anti-Adblock Whitelist: Essential SDK handshake & integrity endpoints so apps don't detect adblock
-ANTI_DETECT_WHITELIST = {
-    "localhost",
-    "localhost.localdomain",
-    "local",
-    "broadcasthost",
-    "ip6-localhost",
-    "ip6-loopback",
-    "ip6-localnet",
-    "ip6-mcastprefix",
-    "ip6-allnodes",
-    "ip6-allrouters",
-    "ip6-allhosts",
-    "0.0.0.0",
-    # Connectivity & Captive Portal checks (prevents "No Internet / Adblock Detected" flags)
+# These are OS network-state probes, not advertising SDK endpoints.
+# Keep this list deliberately small; do not whitelist ad SDKs or measurement hosts.
+DEFAULT_ALLOWLIST = {
     "connectivitycheck.gstatic.com",
     "connectivitycheck.android.com",
     "clients3.google.com",
     "clients4.google.com",
     "www.gstatic.com",
-    # App SDK config/handshake domains (allows ads to be skipped cleanly without triggering anti-adblock)
-    "firebase-settings.crashlytics.com",
-    "app-measurement.com",
-    "fundingchoicesmessages.google.com",
-    "imasdk.googleapis.com",
-    "cdn.ampproject.org",
-    "s.youtube.com",
-    "video-stats.l.google.com",
 }
+DOMAIN_LABEL = re.compile(r"^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$")
+HOSTS_LINE = re.compile(r"^(?:0\\.0\\.0\\.0|127\\.0\\.0\\.1|\\:\\:)?\\s*([a-z0-9.-]+)$", re.I)
 
-# Accepts "0.0.0.0 domain", "127.0.0.1 domain", bare "domain" and wildcard "*.domain"
-# (hosts files cannot do wildcards, so "*.domain" is reduced to "domain").
-DOMAIN_REGEX = re.compile(r"^(?:0\.0\.0\.0|127\.0\.0\.1)?\s*(?:\*\.)?([a-zA-Z0-9.-]+\.[a-zA-Z]{2,})$")
 
-def is_whitelisted(domain):
-    """Exact match OR subdomain of a whitelisted entry (e.g. x.app-measurement.com)."""
-    for w in ANTI_DETECT_WHITELIST:
-        if domain == w or domain.endswith("." + w):
-            return True
-    return False
+def valid_domain(domain: str) -> bool:
+    """Return True only for syntactically valid DNS hostnames."""
+    domain = domain.lower().rstrip(".")
+    if not domain or len(domain) > 253 or "." not in domain:
+        return False
+    labels = domain.split(".")
+    return all(1 <= len(label) <= 63 and DOMAIN_LABEL.fullmatch(label) for label in labels)
 
-def fetch_domains():
-    blocked = set()
+
+def is_allowlisted(domain: str, allowlist=DEFAULT_ALLOWLIST) -> bool:
+    return any(domain == item or domain.endswith("." + item) for item in allowlist)
+
+
+def parse_line(raw_line: str) -> str | None:
+    """Parse hosts entries and simple Adblock-style domain rules."""
+    line = raw_line.split("#", 1)[0].strip().lower()
+    if not line or line.startswith(("!", "@@", "[")):
+        return None
+
+    if line.startswith("||"):
+        rule = line[2:].split("^", 1)[0].split("$", 1)[0]
+        rule = rule.removeprefix("*.").rstrip(".")
+        return rule if valid_domain(rule) else None
+
+    fields = line.split()
+    if len(fields) == 1:
+        candidate = fields[0].removeprefix("*.").rstrip(".")
+    elif len(fields) >= 2 and fields[0] in {"0.0.0.0", "127.0.0.1", "::"}:
+        candidate = fields[1].removeprefix("*.").rstrip(".")
+    else:
+        return None
+
+    return candidate if valid_domain(candidate) else None
+
+
+def fetch_domains() -> set[str]:
+    collected: set[str] = set()
+    healthy_sources = 0
+    failures: list[str] = []
+
     for url in BLOCKLIST_SOURCES:
+        source_domains: set[str] = set()
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            with urllib.request.urlopen(req, timeout=30) as resp:
-                for raw_line in resp.read().decode("utf-8", errors="ignore").splitlines():
-                    line = raw_line.split("#")[0].strip()
-                    if not line or line.startswith("!"):
-                        continue
-                    if line.startswith("||") and line.endswith("^"):
-                        domain = line[2:-1].lower()
-                    else:
-                        m = DOMAIN_REGEX.match(line)
-                        domain = m.group(1).lower() if m else ""
-                    if domain and not is_whitelisted(domain):
-                        blocked.add(domain)
-        except Exception as e:
-            print(f"Failed to fetch {url}: {e}")
-    return sorted(blocked)
+            request = urllib.request.Request(
+                url, headers={"User-Agent": "Stealth-AdBlock-HostsBuilder/2.0"}
+            )
+            with urllib.request.urlopen(request, timeout=45) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"HTTP {response.status}")
+                payload = response.read(32 * 1024 * 1024 + 1)
+            if len(payload) > 32 * 1024 * 1024:
+                raise RuntimeError("source exceeded 32 MiB safety limit")
+            for raw in payload.decode("utf-8", errors="replace").splitlines():
+                domain = parse_line(raw)
+                if domain and not is_allowlisted(domain):
+                    source_domains.add(domain)
+            if len(source_domains) < MIN_SOURCE_DOMAINS:
+                raise RuntimeError(
+                    f"only {len(source_domains)} valid domains (minimum {MIN_SOURCE_DOMAINS})"
+                )
+            healthy_sources += 1
+            collected.update(source_domains)
+            print(f"OK {url}: {len(source_domains)} unique domains")
+        except Exception as exc:
+            failures.append(f"{url}: {exc}")
+            print(f"WARN {url}: {exc}", file=sys.stderr)
 
-def write_hosts(domains, output_path="hosts"):
-    header = [
-        "# Stealth AdBlock (Anti-Detect) Hosts File",
-        "# Auto-generated with Anti-Adblock Detection Whitelist",
-        "127.0.0.1 localhost",
-        "::1 localhost",
-        "::1 ip6-localhost",
-        "::1 ip6-loopback",
-        "",
-    ]
-    with open(output_path, "w", encoding="utf-8") as f:
-        f.write("\n".join(header))
-        for d in domains:
-            f.write(f"0.0.0.0 {d}\n")
-    print(f"Generated {output_path} with {len(domains)} blocked domains.")
+    if failures:
+        print(f"Source failures: {len(failures)}", file=sys.stderr)
+    if healthy_sources < MIN_HEALTHY_SOURCES:
+        raise RuntimeError(
+            f"only {healthy_sources} healthy sources; need {MIN_HEALTHY_SOURCES}"
+        )
+    if len(collected) < MIN_DOMAINS:
+        raise RuntimeError(
+            f"only {len(collected)} unique domains; need {MIN_DOMAINS}"
+        )
+    return collected
+
+
+def write_hosts(domains: set[str], output_path: str = "hosts") -> None:
+    """Write to a temporary file and atomically replace the previous list."""
+    target = Path(output_path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, temp_name = tempfile.mkstemp(prefix=target.name + ".", dir=str(target.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+            stream.write(
+                "# Stealth AdBlock - validated systemless hosts list\n"
+                "# Generated from multiple public ad/tracker sources.\n"
+                "# OS connectivity probes are exempt; ad SDK domains are not.\n"
+                "127.0.0.1 localhost\n"
+                "::1 localhost\n"
+                "::1 ip6-localhost\n"
+                "::1 ip6-loopback\n"
+            )
+            for domain in sorted(domains):
+                if valid_domain(domain) and not is_allowlisted(domain):
+                    stream.write(f"0.0.0.0 {domain}\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temp_name, target)
+    except Exception:
+        try:
+            os.unlink(temp_name)
+        except OSError:
+            pass
+        raise
+    print(f"Generated {target} with {len(domains)} validated domains.")
+
 
 if __name__ == "__main__":
-    domains = fetch_domains()
-    if len(domains) < MIN_DOMAINS:
-        print(f"ERROR: only {len(domains)} domains collected (< {MIN_DOMAINS}); keeping the previous hosts file.")
+    try:
+        write_hosts(fetch_domains())
+    except Exception as error:
+        print(f"ERROR: {error}; previous hosts file was not replaced.", file=sys.stderr)
         sys.exit(1)
-    write_hosts(domains)
